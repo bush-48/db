@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Экскурсионное бюро</h1>
+<p>Управление гидами, экскурсиями, клиентами и бронированиями.</p>
+<div class="cards">
+    {% for item in tables %}
+    <article class="card">
+        <h2>{{ item.spec.title }}</h2>
+        <p>Записей: {{ item.count }}</p>
+        <a href="/records/{{ item.spec.name }}">Открыть таблицу</a>
+        <a href="/records/{{ item.spec.name }}/new">Добавить запись</a>
+    </article>
+    {% endfor %}
+</div>
+{% endblock %}

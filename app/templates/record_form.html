@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Новая запись — {{ spec.title }}{% endblock %}
+{% block content %}
+<h1>Новая запись: {{ spec.singular_title }}</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/records/{{ spec.name }}/new" class="record-form">
+    {% for field in spec.fields %}
+    <label for="{{ field.name }}">{{ field.label }}</label>
+    {% if field.kind == "textarea" %}
+    <textarea id="{{ field.name }}" name="{{ field.name }}" required>{{ values.get(field.name, "") }}</textarea>
+    {% elif field.kind == "select" %}
+    <select id="{{ field.name }}" name="{{ field.name }}" required>
+        {% for value, label in field.options %}
+        <option value="{{ value }}" {% if values.get(field.name) == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    {% else %}
+    <input
+        type="{{ field.kind }}"
+        id="{{ field.name }}"
+        name="{{ field.name }}"
+        value="{{ values.get(field.name, "") }}"
+        required
+        {% if field.minimum is not none %}min="{{ field.minimum }}"{% endif %}
+        {% if field.maximum is not none %}max="{{ field.maximum }}"{% endif %}
+        {% if field.step is not none %}step="{{ field.step }}"{% endif %}
+    >
+    {% endif %}
+    {% endfor %}
+    <button type="submit">Сохранить</button>
+</form>
+<p><a href="/records/{{ spec.name }}">Вернуться к списку</a></p>
+{% endblock %}

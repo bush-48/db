@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ spec.title }} — Экскурсионное бюро{% endblock %}
+{% block content %}
+<h1>{{ spec.title }}</h1>
+{% if created %}<p class="success">Запись успешно добавлена.</p>{% endif %}
+<p><a class="button" href="/records/{{ spec.name }}/new">Добавить {{ spec.singular_title }}</a></p>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            {% for field in spec.fields %}<th>{{ field.label }}</th>{% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        <tr>
+            {% for column in spec.columns %}<td>{{ row[column] }}</td>{% endfor %}
+        </tr>
+        {% else %}
+        <tr><td colspan="{{ spec.columns|length }}">Записей пока нет.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
