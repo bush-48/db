@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Результат XML импорта{% endblock %}
+{% block content %}
+<h1>Результат импорта: {{ spec.title }}</h1>
+{% if error %}
+<p class="error">{{ error }}</p>
+{% else %}
+<p class="success">Импортировано записей: {{ imported }}.</p>
+{% endif %}
+<p><a href="/xml">Вернуться к XML операциям</a></p>
+{% endblock %}

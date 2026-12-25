@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}XML импорт/экспорт — Экскурсионное бюро{% endblock %}
+{% block content %}
+<h1>XML импорт и экспорт</h1>
+<section>
+    <h2>Экспорт таблицы</h2>
+    <ul>
+        {% for spec in specs %}
+        <li><a href="/xml/export/{{ spec.name }}">{{ spec.title }} ({{ spec.name }}.xml)</a></li>
+        {% endfor %}
+    </ul>
+</section>
+<section>
+    <h2>Импорт таблицы</h2>
+    <form method="post" action="/xml/import" enctype="multipart/form-data" class="record-form">
+        <label for="table_name">Таблица</label>
+        <select id="table_name" name="table_name" required>
+            {% for spec in specs %}<option value="{{ spec.name }}">{{ spec.title }}</option>{% endfor %}
+        </select>
+        <label for="file">XML-файл</label>
+        <input type="file" id="file" name="file" accept=".xml,text/xml,application/xml" required>
+        <button type="submit">Импортировать</button>
+    </form>
+    <p>Импорт добавляет записи с ID из файла. При ошибке вся операция отменяется.</p>
+</section>
+{% endblock %}
