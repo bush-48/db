@@ -4,8 +4,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel
-
+from .schemas import RecordCreate
 from .tables import TABLE_CONFIGS, TableSpec
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -76,10 +75,10 @@ def list_records(table_name: str) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 
-def create_record(table_name: str, data: BaseModel | dict[str, Any]) -> dict[str, Any]:
+def create_record(table_name: str, data: RecordCreate | dict[str, Any]) -> dict[str, Any]:
     spec = TABLE_CONFIGS[table_name]
-    payload = data.model_dump(mode="json") if isinstance(data, BaseModel) else dict(data)
-    values = spec.schema.model_validate(payload).model_dump(mode="json")
+    payload = data.to_dict() if isinstance(data, RecordCreate) else dict(data)
+    values = spec.schema.validate(payload).to_dict()
     with closing(connect()) as connection:
         with connection:
             record_id = _insert(connection, spec, values)
@@ -96,7 +95,7 @@ def import_records(table_name: str, records: list[dict[str, Any]]) -> int:
         record_id = None if raw_id in (None, "") else int(raw_id)
         if record_id is not None and record_id <= 0:
             raise ValueError("ID записи должен быть положительным числом")
-        prepared.append((record_id, spec.schema.model_validate(values).model_dump(mode="json")))
+        prepared.append((record_id, spec.schema.validate(values).to_dict()))
     with closing(connect()) as connection:
         with connection:
             for record_id, values in prepared:

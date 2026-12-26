@@ -1,8 +1,6 @@
 from dataclasses import dataclass
 
-from pydantic import BaseModel
-
-from .schemas import BookingCreate, ClientCreate, GuideCreate, TourCreate
+from .schemas import BookingCreate, ClientCreate, GuideCreate, RecordCreate, TourCreate
 
 
 @dataclass(frozen=True)
@@ -22,7 +20,7 @@ class TableSpec:
     title: str
     singular_title: str
     fields: tuple[FieldSpec, ...]
-    schema: type[BaseModel]
+    schema: type[RecordCreate]
 
     @property
     def columns(self) -> tuple[str, ...]:

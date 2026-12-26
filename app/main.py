@@ -7,13 +7,19 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, ValidationError
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from .database import create_record as insert_record
 from .database import import_records as import_table_records
 from .database import init_db, list_records
-from .schemas import BookingCreate, ClientCreate, GuideCreate, TourCreate
+from .schemas import (
+    BookingCreate,
+    ClientCreate,
+    GuideCreate,
+    RecordCreate,
+    TourCreate,
+    ValidationError,
+)
 from .tables import TABLE_CONFIGS, TableSpec
 from .xml_utils import records_from_xml, records_to_xml
 
@@ -38,19 +44,22 @@ def spec_or_404(table_name: str) -> TableSpec:
         raise HTTPException(status_code=404, detail="Таблица не найдена") from exc
 
 
-def api_insert(table_name: str, payload: BaseModel) -> dict[str, Any]:
+def api_insert(table_name: str, payload: RecordCreate) -> dict[str, Any]:
     try:
         return insert_record(table_name, payload)
     except sqlite3.IntegrityError as exc:
         raise HTTPException(status_code=409, detail=f"Не удалось сохранить запись: {exc}") from exc
 
 
-def validation_message(exc: ValidationError) -> str:
-    messages = []
-    for error in exc.errors():
-        location = ".".join(str(part) for part in error["loc"])
-        messages.append(f"{location}: {error['msg']}")
-    return "; ".join(messages)
+async def parse_payload(request: Request, schema: type[RecordCreate]) -> RecordCreate:
+    try:
+        data = await request.json()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Некорректный JSON") from exc
+    try:
+        return schema.validate(data)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 def template_response(name: str, context: dict[str, Any], *, status_code: int = 200):
@@ -95,7 +104,8 @@ def get_guides():
 
 
 @app.post("/api/guides", status_code=201)
-def add_guide(payload: GuideCreate):
+async def add_guide(request: Request):
+    payload = await parse_payload(request, GuideCreate)
     return api_insert("guides", payload)
 
 
@@ -105,7 +115,8 @@ def get_tours():
 
 
 @app.post("/api/tours", status_code=201)
-def add_tour(payload: TourCreate):
+async def add_tour(request: Request):
+    payload = await parse_payload(request, TourCreate)
     return api_insert("tours", payload)
 
 
@@ -115,7 +126,8 @@ def get_clients():
 
 
 @app.post("/api/clients", status_code=201)
-def add_client(payload: ClientCreate):
+async def add_client(request: Request):
+    payload = await parse_payload(request, ClientCreate)
     return api_insert("clients", payload)
 
 
@@ -125,7 +137,8 @@ def get_bookings():
 
 
 @app.post("/api/bookings", status_code=201)
-def add_booking(payload: BookingCreate):
+async def add_booking(request: Request):
+    payload = await parse_payload(request, BookingCreate)
     return api_insert("bookings", payload)
 
 
@@ -155,14 +168,14 @@ async def create_record_page(request: Request, table_name: str):
     form = await request.form()
     values = {field.name: str(form.get(field.name, "") or "") for field in spec.fields}
     try:
-        payload = spec.schema.model_validate(values)
+        payload = spec.schema.validate(values)
         insert_record(spec.name, payload)
     except ValidationError as exc:
         return render_record_form(
             request,
             spec,
             values,
-            error=validation_message(exc),
+            error=str(exc),
             status_code=422,
         )
     except sqlite3.IntegrityError as exc:
@@ -203,7 +216,7 @@ async def import_table_api(table_name: str, file: UploadFile = File(...)):
         imported = import_table_records(spec.name, records)
     except sqlite3.IntegrityError as exc:
         raise HTTPException(status_code=409, detail=f"Ошибка импорта: {exc}") from exc
-    except (ValueError, ValidationError) as exc:
+    except ValueError as exc:
         raise HTTPException(status_code=400, detail=f"Ошибка импорта: {exc}") from exc
     return {"table": spec.name, "imported": imported}
 
@@ -228,7 +241,7 @@ async def import_table_form(request: Request):
             {"request": request, "spec": spec, "error": f"Ошибка импорта: {exc}"},
             status_code=409,
         )
-    except (ValueError, ValidationError) as exc:
+    except ValueError as exc:
         return template_response(
             "xml_result.html",
             {"request": request, "spec": spec, "error": f"Ошибка импорта: {exc}"},
