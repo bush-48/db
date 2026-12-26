@@ -148,6 +148,27 @@ def test_xml_import_rolls_back_duplicate_ids(client):
     assert len(client.get("/api/guides").json()) == 2
 
 
+def test_api_validation_errors(client):
+    response = client.post(
+        "/api/guides",
+        json={
+            "full_name": "Тестовый Гид",
+            "phone": "+7 900 000-00-03",
+            "email": "invalid",
+            "experience_years": 2,
+        },
+    )
+    assert response.status_code == 422
+    assert "email" in response.json()["detail"]
+
+    malformed = client.post(
+        "/api/guides",
+        content="{",
+        headers={"Content-Type": "application/json"},
+    )
+    assert malformed.status_code == 400
+
+
 def test_unknown_table_returns_404(client):
     assert client.get("/api/unknown").status_code == 404
     assert client.get("/records/unknown").status_code == 404
